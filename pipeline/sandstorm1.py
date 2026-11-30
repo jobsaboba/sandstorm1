@@ -4,19 +4,22 @@ sandstorm1.py — 🌪️ SANDSTORM 1% engine
 
 The same Sandstorm selection sheet (UK & Irish all-weather handicaps,
 course-&-distance winners dropping below their last winning mark, ran
-inside 28 days, priced 3/1–33/1, shortest first, max three a race),
-re-settled as a one-percent bankroll book using the actual starting
-prices shown on Sporting Life's result pages.
+inside 28 days, priced 5/1 or above with no upper limit, shortest first,
+max three a race), re-settled as a one-percent each-way bankroll book
+using the actual starting prices shown on Sporting Life's result pages.
 
-Money rules (Dave, 24 Nov 2026):
+Money rules (Dave, 30 Nov 2026):
   * bank starts at £10.00
-  * one stake per horse = 1% of the bank at the start of its race,
-    rounded to the penny
-  * each-way place terms only apply in races with 8+ actual runners
-  * win pays the SP (profit); place pays 1/5 of the SP (profit);
-    unplaced loses the stake
+  * one each-way stake per horse = 1% of the bank at the start of its
+    race, rounded to the penny and split 50/50: 0.5% win + 0.5% place
+  * only picks priced 5/1 or above qualify; there is no upper limit
+  * only races with 8+ actual runners qualify
+  * place terms are always 1/5 of the SP
+  * a winner collects both halves (win SP + place 1/5 SP); a placer
+    loses the win half and collects 1/5 SP on the place half; an
+    unplaced horse loses the whole 1%
   * non-runners / withdrawn / abandoned / void = no bet
-  * dead heats are settled at the proper share of the stake
+  * dead heats divide the affected half-stake correctly
   * all picks in one race use the same pre-race bank; the bank moves
     after the race, not after each horse
 
@@ -66,8 +69,11 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
 
 BANK_START = 10.0
 STAKE_PCT = 0.01
+EACH_WAY_SPLIT = 0.5
 PLACE_FRACTION = 1.0 / 5.0
 MIN_RUNNERS = 8
+MIN_ODDS = 5.0
+MAX_ODDS = None            # no upper price limit
 START_DATE = "2026-01-01"
 COMMIT_NAME = "jobsaboba"
 COMMIT_EMAIL = "160133851+jobsaboba@users.noreply.github.com"
@@ -422,8 +428,27 @@ def stake_for(bank: float) -> float:
     return r2(bank * STAKE_PCT)
 
 
+def split_stake(stake: float) -> tuple[float, float]:
+    """Split a total each-way stake into win/place halves, to the penny."""
+    win = r2(stake * EACH_WAY_SPLIT)
+    place = r2(stake - win)
+    return win, place
+
+
+def stake_parts(bank: float) -> tuple[float, float, float]:
+    total = stake_for(bank)
+    win, place = split_stake(total)
+    return total, win, place
+
+
 def settle_race(race: dict, compact: dict, bank: float):
-    """Return (selection payloads, race meta, bank after the race)."""
+    """Return (selection payloads, race meta, bank after the race).
+
+    Each qualifying horse gets one total stake of 1% of the pre-race bank,
+    split 50/50 into a win half and a place half. The place half always
+    pays 1/5 of the SP. A winner collects both halves; a placer loses the
+    win half and collects the place half.
+    """
     sels = race.get("selections") or []
     runners = [r for r in (compact.get("rides") or [])
                if str(r.get("status") or "RUNNER").upper() == "RUNNER"]
@@ -451,7 +476,10 @@ def settle_race(race: dict, compact: dict, bank: float):
         sp, sp_txt = sp_for(compact, rd, s.get("odds"))
         pos = as_int(rd.get("pos")) if rd else None
         status = str(rd.get("status") or "RUNNER").upper() if rd else None
+        pick_odds = parse_odds(s.get("odds"))
         stake = 0.0
+        win_stake = 0.0
+        place_stake = 0.0
         ret = 0.0
         res = None
         note = None
@@ -461,45 +489,66 @@ def settle_race(race: dict, compact: dict, bank: float):
         elif status in ("NONRUNNER", "WITHDRAWN"):
             res, note = "NR", "Non-runner — no bet"
         elif no_rides:
-            stake = stake_for(bank)
+            stake, win_stake, place_stake = stake_parts(bank)
             res, note = None, "Awaiting result"
         elif n_runners < MIN_RUNNERS:
             res = "NOBET"
             note = f"{n_runners} runners — each-way needs 8+"
+        elif pick_odds is None:
+            res, note = "NOBET", "No selection price — needs 5/1+"
+        elif pick_odds < MIN_ODDS:
+            res = "NOBET"
+            note = f"Priced {s.get('odds')} — needs 5/1+"
         elif pending:
-            stake = stake_for(bank)
-            res, note = None, "Awaiting result"
+            stake, win_stake, place_stake = stake_parts(bank)
+            if stake <= 0:
+                win_stake = place_stake = 0.0
+                res, note = "NOBET", "Bank too small for a 1% stake"
+            else:
+                res, note = None, "Awaiting result"
         elif rd is None:
             res, note = "UNKNOWN", "Not found on result page"
         elif sp is None:
             res, note = "NOSP", "No starting price"
-        elif pos in (None, 0):
-            stake = stake_for(bank)
-            if stake <= 0:
-                res, note = "NOBET", "Bank too small for a 1% stake"
-            else:
-                res, ret = "LOSE", -stake
-                note = "Did not finish — loss"
         else:
-            stake = stake_for(bank)
-            if stake <= 0:
+            total, win_stake, place_stake = stake_parts(bank)
+            if total <= 0:
+                win_stake = place_stake = 0.0
                 res, note = "NOBET", "Bank too small for a 1% stake"
+            elif pos in (None, 0):
+                stake = total
+                res, ret = "LOSE", -total
+                note = "Did not finish — loss"
             elif pos == 1:
+                stake = total
+                n_dh = pos_counts.get(1, 1)
+                if n_dh > 1:
+                    # Win half is split across the dead-heaters; the place
+                    # half still pays in full because every winner is placed.
+                    win_ret = win_stake * (sp - (n_dh - 1)) / n_dh
+                    note = f"Dead heat for 1st ({n_dh})"
+                else:
+                    win_ret = win_stake * sp
+                place_ret = place_stake * sp * PLACE_FRACTION
+                ret = r2(win_ret + place_ret)
                 res = "WIN"
-                ret = sp * stake
-                if pos_counts.get(1, 1) > 1:
-                    # Split stake: the winning share pays full SP, the rest loses.
-                    n = pos_counts[1]
-                    ret = stake * (sp - (n - 1)) / n
-                    note = f"Dead heat for 1st ({n})"
             elif pos <= places:
-                res = "PLACE"
-                ret = sp * PLACE_FRACTION * stake
+                stake = total
+                win_ret = -win_stake
                 if pos == places and pos_counts.get(pos, 1) > 1:
-                    ret = ret / pos_counts[pos]
-                    note = f"Dead heat for {ordinal(pos)} ({pos_counts[pos]})"
+                    # Only a dead heat for the last paid place splits the
+                    # place half; earlier placed horses are paid in full.
+                    n_dh = pos_counts[pos]
+                    place_ret = (place_stake
+                                 * (sp * PLACE_FRACTION - (n_dh - 1)) / n_dh)
+                    note = f"Dead heat for {ordinal(pos)} ({n_dh})"
+                else:
+                    place_ret = place_stake * sp * PLACE_FRACTION
+                ret = r2(win_ret + place_ret)
+                res = "PLACE"
             else:
-                res, ret = "LOSE", -stake
+                stake = total
+                res, ret = "LOSE", -total
 
         # Only settled, runnable selections have a real SP to show.
         show_sp = None if (pending or abandoned or status in
@@ -521,6 +570,8 @@ def settle_race(race: dict, compact: dict, bank: float):
             "pos": pos if pos not in (None, 0) else None,
             "res": res,
             "stake": r2(stake),
+            "stake_win": r2(win_stake),
+            "stake_place": r2(place_stake),
             "ret": r2(ret),
             "bank": None,
             "note": note,
@@ -561,7 +612,9 @@ def empty_day(dstr: str, bank: float) -> dict:
     return {
         "date": dstr,
         "updated": now_iso(),
-        "bank": {"start": r2(bank), "stake": stake_for(bank), "end": r2(bank)},
+        "bank": {"start": r2(bank), "stake": stake_for(bank),
+                 "stake_win": stake_parts(bank)[1],
+                 "stake_place": stake_parts(bank)[2], "end": r2(bank)},
         "summary": {
             "bets": 0, "wins": 0, "places": 0, "losses": 0, "nobets": 0,
             "voids": 0, "nrs": 0, "pending": 0, "staked": 0.0,
@@ -635,6 +688,8 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
         "date": dstr,
         "updated": now_iso(),
         "bank": {"start": r2(day_start), "stake": stake_for(day_start),
+                 "stake_win": stake_parts(day_start)[1],
+                 "stake_place": stake_parts(day_start)[2],
                  "end": r2(bank)},
         "summary": summary,
         "races": races,
@@ -713,9 +768,13 @@ def build_season(days: list[dict]) -> dict:
         "bank_end": bank_end,
         "meta": {
             "stake_pct": STAKE_PCT,
+            "each_way_split": EACH_WAY_SPLIT,
             "place_fraction": PLACE_FRACTION,
             "min_runners": MIN_RUNNERS,
-            "stake_model": "1% win/place: win pays SP, place pays 1/5 SP",
+            "min_odds": MIN_ODDS,
+            "max_odds": MAX_ODDS,
+            "stake_model": ("1% each-way split: 0.5% win + 0.5% place, "
+                            "place pays 1/5 SP, 5/1+ only"),
             "source": "Sporting Life result pages (SP/current odds)",
         },
         "summary": summary,
@@ -819,14 +878,17 @@ def publish(no_push: bool = False) -> int:
 def print_summary(season: dict) -> None:
     s = season["summary"]
     print(f"\n=== 🌪️ SANDSTORM 1% · {season['start']} → {season['end']} ===")
+    print("1% each-way (0.5% win + 0.5% place at 1/5) · 5/1+ · 8+ runners")
     print(f"{s['bets']} bets · W {s['wins']} · P {s['places']} · "
           f"L {s['losses']} · win {s['win_rate']}% / place {s['place_rate']}%")
     print(f"staked £{s['staked']:.2f} · P/L £{s['profit']:+.2f} · "
           f"ROI {s['roi']:+.2f}% · bank £{s['bank_end']:.2f}")
     print(f"{s['nobets']} no-bets · {s['voids']} void · {s['nrs']} NR · "
           f"{s['pending']} pending · max drawdown £{s['max_drawdown']:.2f}")
+    total, win, place = stake_parts(s['bank_end'])
     print(f"start £{s['bank_start']:.2f} · peak £{s['max_bank']:.2f} · "
-          f"low £{s['min_bank']:.2f} · next stake £{stake_for(s['bank_end']):.2f}")
+          f"low £{s['min_bank']:.2f} · next stake £{total:.2f} "
+          f"(£{win:.2f} win / £{place:.2f} place)")
     for m in season.get("months") or []:
         print(f"  {m['month']}  {m['bets']:4d} bets  "
               f"W{m['wins']:3d}/P{m['places']:3d}/L{m['losses']:4d}  "

@@ -2,7 +2,7 @@
   "id": "/sandstorm1/",
   "name": "Sandstorm 1%",
   "short_name": "Sandstorm 1%",
-  "description": "Sandstorm's 2026 all-weather picks, settled at SP as a 1% bankroll book: win pays the SP, place pays one fifth, 8+ runner races only.",
+  "description": "Sandstorm's 2026 all-weather picks, settled at SP as a 1% each-way book: 0.5% win + 0.5% place, place pays one fifth, 5/1+ and 8+ runner races only.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

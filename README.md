@@ -1,41 +1,45 @@
 # 🌪️ Sandstorm 1%
 
-Sandstorm's 2026 all-weather picks, re-settled as a **1% bankroll book at SP**.
+Sandstorm's 2026 all-weather picks, re-settled as a **1% each-way bankroll
+book at SP**.
 
 - Starts at **£10.00**.
-- **1% of the current bank** per horse, rounded to the penny.
-- **Win** pays the SP; **place** pays **1/5 of the SP**.
-- Only races with **8+ actual runners** are bet.
+- **1% of the current bank** per horse, rounded to the penny, split **50/50**:
+  **0.5% win + 0.5% place**.
+- **Win** pays the SP on the win half and **1/5 of the SP** on the place half.
+- **Place** loses the win half and pays **1/5 of the SP** on the place half.
+- Only races with **8+ actual runners** and picks at **5/1 or above** are bet.
+  There is **no upper price limit**.
 - All picks in one race share the **pre-race bank**; the bank moves after the race.
 - Actual starting prices from **Sporting Life result pages** — not modelled or forecast odds.
 
 Live app: **https://jobsaboba.github.io/sandstorm1/**
 
-The selection rules are Sandstorm's locked v5 sheet, unchanged: UK & Irish
-all-weather flat handicaps, course-&-distance winner, ran within 28 days,
-today's mark below the last winning C+D mark, priced 3/1–33/1, shortest odds
-first, at most three per race.
+The rest of Sandstorm's locked v5 sheet is unchanged: UK & Irish all-weather
+flat handicaps, course-&-distance winner, ran within 28 days, today's mark
+below the last winning C+D mark, shortest odds first, at most three per race.
+This book only backs those picks at **5/1+**; shorter picks are shown as
+NO BET.
 
 ## Settlement model
 
-This is a **single-stake win/place book**, not a half-stake each-way split:
+Each horse gets one 1% each-way stake, split evenly:
 
-| Result | Return |
+| Result | Profit / loss |
 | --- | --- |
-| Win | `stake × SP` profit |
-| Place | `stake × SP ÷ 5` profit |
+| Win | `(0.5 × stake × SP) + (0.5 × stake × SP ÷ 5)` profit |
+| Place | `(0.5 × stake × SP ÷ 5) − (0.5 × stake)` profit |
 | Unplaced | `−stake` |
 | Non-runner / withdrawn | no bet |
 | Abandoned / void | no bet |
-| Under 8 runners | no bet |
+| Under 8 runners or under 5/1 | no bet |
 
-Dead heats divide the stake by the number of horses sharing the finish; the
-winning share pays full SP, the rest loses. A place dead heat only reduces the
-return when it is for the **last** paid place.
+At 5/1 a place returns exactly the win half, so the each-way bet breaks even;
+6/1+ places profit. A winner collects both halves.
 
-> A true each-way split (0.5% win + 0.5% place) is a different, much harsher
-> lens. This app deliberately uses one 1% stake per horse, matching “1% of the
-> current bankroll per horse”.
+Dead heats divide the affected half-stake: the win half is split for a dead
+heat for 1st; the place half is split only when the dead heat is for the
+**last** paid place.
 
 ## Data
 
@@ -99,6 +103,13 @@ Logs go to `~/wonderland/cache/sandstorm-morning.log` and
 - Python 3 pipeline (`requests`, standard library otherwise).
 - Static PWA: vanilla HTML/CSS/JS, manifest, service worker.
 - GitHub Pages, project repo `jobsaboba/sandstorm1`.
+
+## 2026 replay (new rules)
+
+1 Jan → 30 Nov 2026: **1,041 bets · 81W / 211P / 749L · £51.38 staked ·
+−£9.52 P/L · −18.53% ROI · bank £10.00 → £0.48**. The true 50/50 each-way
+split is much harsher than the old single-stake book; the 1% stake falls below
+1p in October, so no further bets are possible this season.
 
 ## Notes
 

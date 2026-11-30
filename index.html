@@ -18,6 +18,7 @@
     --line:#27272b; --line2:#1d1d20;
     --ink:#f4f4f5; --dim:#9a9aa3; --faint:#6b6b73;
     --green:#4ade80; --amber:#fbbf24; --red:#f87171; --white:#ffffff;
+    --blue:#60a5fa;
     --radius:18px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -62,6 +63,8 @@
   .stakebox span{display:block; font-size:.52rem; color:var(--dim); text-transform:uppercase;
     letter-spacing:1px; white-space:nowrap}
   .stakebox b{display:block; font-size:.92rem; margin-top:2px; color:#fff; font-variant-numeric:tabular-nums}
+  .stakebox .split{display:block; font-size:.5rem; color:var(--faint); text-transform:none;
+    letter-spacing:.2px; margin-top:2px; white-space:nowrap}
   .pill{display:inline-block; margin-top:6px; border:1px solid #4b4b24; background:#201f0b;
     color:#f5e58b; border-radius:999px; padding:3px 7px; font-size:.56rem; font-weight:800;
     letter-spacing:.4px; white-space:nowrap}
@@ -113,7 +116,7 @@
   .sel .row{display:flex; gap:8px; align-items:flex-start}
   .sel .rk{font-weight:900; color:var(--faint); font-size:.68rem; min-width:16px; padding-top:2px}
   .sel .mid{flex:1; min-width:0}
-  .sel .hn{font-weight:900; font-size:.95rem; line-height:1.2}
+  .sel .hn{font-weight:900; font-size:.95rem; line-height:1.2; color:var(--blue)}
   .sel .jt{font-size:.6rem; color:var(--dim); margin-top:1px; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis}
   .badge{font-size:.52rem; font-weight:900; border-radius:6px; padding:3px 6px;
@@ -204,7 +207,7 @@
     <img class="logo" src="icons/icon-192.png" alt="Sandstorm 1%">
     <div style="min-width:0">
       <div class="brandname">Sandstorm <b>1%</b></div>
-      <span class="brandsub">SP win/place · 8+ runners</span>
+      <span class="brandsub">1% each-way · 5/1+ · 8+ runners</span>
     </div>
   </div>
   <div class="topbtns">
@@ -221,7 +224,8 @@
       <div class="sub" id="bankSub">Loading the season…</div>
     </div>
     <div class="hero-right">
-      <div class="stakebox"><span>Next 1% stake</span><b id="nextStake">—</b></div>
+      <div class="stakebox"><span>Next 1% each-way</span><b id="nextStake">—</b>
+        <span class="split" id="nextSplit">—</span></div>
       <div class="pill" id="pendingPill" hidden></div>
     </div>
   </div>
@@ -276,13 +280,13 @@
   <section id="tab-rules" class="tabpane" hidden>
     <div class="rulecard">
       <h2>The picks</h2>
-      <p>Sandstorm's locked rule v5, unchanged:</p>
+      <p>Sandstorm's v5 sheet, with the odds gate tightened for this book:</p>
       <ul>
         <li>UK &amp; Irish all-weather flat handicaps.</li>
         <li>Course &amp; distance winner — Sporting Life's own career C+D stat.</li>
         <li>Ran within the last 28 days.</li>
         <li>Today's official rating strictly below the last visible C+D winning mark. If the winning run isn't visible, the horse is allowed.</li>
-        <li>Priced 3/1–33/1 at selection.</li>
+        <li><b>Priced 5/1 or above at selection — no upper limit.</b> Shorter v5 picks are shown as NO BET.</li>
         <li>Ranked shortest odds first, freshest last run as tiebreak; at most three per race.</li>
       </ul>
     </div>
@@ -291,24 +295,24 @@
       <h2>The money</h2>
       <ul>
         <li>Bank starts at <b>£10.00</b>.</li>
-        <li>Each horse carries <b>1% of the bank at the start of its race</b>, rounded to the penny.</li>
-        <li><b>Win:</b> profit = stake × SP.</li>
-        <li><b>Place:</b> profit = stake × SP ÷ 5.</li>
-        <li><b>Unplaced:</b> lose the stake.</li>
-        <li>Only races with <b>8+ actual runners</b> are bet. Smaller fields are shown as NO BET.</li>
-        <li>Places paid: the number shown on Sporting Life (3, or 4 in 16+ runner races).</li>
+        <li>Each horse carries <b>1% of the bank at the start of its race</b>, rounded to the penny and split <b>50/50</b>: <b>0.5% win + 0.5% place</b>.</li>
+        <li><b>Win:</b> the win half pays the SP; the place half also pays 1/5 of the SP. Both halves collect.</li>
+        <li><b>Place:</b> the win half loses; the place half pays 1/5 of the SP. At 5/1 a place returns the win half, so the bet breaks even; 6/1+ places profit.</li>
+        <li><b>Unplaced:</b> lose the whole 1%.</li>
+        <li>Only races with <b>8+ actual runners</b> and picks at <b>5/1 or above</b> are bet. Smaller fields and shorter picks are shown as NO BET.</li>
+        <li>Place odds are <b>always 1/5</b>. Places paid: the number shown on Sporting Life (3, or 4 in 16+ runner races).</li>
         <li>All picks in one race use the same pre-race bank; the bank moves after the race.</li>
-        <li>Non-runners, withdrawn and abandoned/void races are no bets. Non-finishers are losses. Dead heats share the stake correctly.</li>
+        <li>Non-runners, withdrawn and abandoned/void races are no bets. Non-finishers are losses. Dead heats divide the affected half-stake correctly.</li>
       </ul>
       <div class="callout">
-        This is a <b>win/place book</b>: a winner gets the win return, a placer gets the place return. It is not a half-stake each-way split.
+        This is a true <b>50/50 each-way split</b>: half the 1% rides on the win, half on the place. A winner collects both halves; a placer collects only the place half.
       </div>
     </div>
 
     <div class="rulecard">
       <h2>The data</h2>
       <ul>
-        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet.</li>
+        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>5/1+</b> in <b>8+ runner</b> races.</li>
         <li>Settlement uses the actual starting price / final odds shown on Sporting Life's result pages.</li>
         <li>The daily refresh settles races as they finish and pushes the updated bank.</li>
         <li>Historical picks are the stored Sandstorm backtest sheet. Because that sweep was fetched after racing, historical pick odds often already equal the SP; live picks are scored in the morning and settle at the actual SP later.</li>
@@ -320,16 +324,16 @@
       <h2>Reading the card</h2>
       <ul>
         <li><b>Pick</b> is the price Sandstorm selected at. <b>SP</b> is the actual starting price used to settle.</li>
-        <li><b>NO BET</b> means fewer than 8 runners, or no runnable selection.</li>
+        <li><b>NO BET</b> means fewer than 8 runners, a pick below 5/1, or no runnable selection.</li>
         <li><b>VOID</b> is an abandoned/void race; <b>NR</b> is a non-runner. Neither changes the bank.</li>
-        <li><b>PENDING</b> is a race that hasn't resulted yet; the target 1% stake is shown but not deducted.</li>
+        <li><b>PENDING</b> is a race that hasn't resulted yet; the target 1% each-way stake (win/place split) is shown but not deducted.</li>
       </ul>
     </div>
   </section>
 </main>
 
 <footer class="hint">
-  <b>Sandstorm 1%</b> · 2026 season · 1% win/place at SP · 8+ runner races<br>
+  <b>Sandstorm 1%</b> · 2026 season · 1% each-way at SP · 5/1+ · 8+ runner races<br>
   Data: Sporting Life · Picks: Sandstorm v5 · © Dave Court
   <span id="updated"></span>
 </footer>
@@ -339,7 +343,7 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const APP_VER = "1.0";
+const APP_VER = "1.1";
 
 let INDEX = null, SEASON = null, DAY = null, DAYS = [], CURRENT = null;
 let SCALE = "log";
@@ -434,7 +438,13 @@ function updateHero(){
   $("roiBig").className = "num " + (s.roi >= 0 ? "pos" : "neg");
   $("betsBig").textContent = Number(s.bets).toLocaleString("en-GB");
   $("strikeBig").textContent = `${s.win_rate}% / ${s.place_rate}%`;
-  $("nextStake").textContent = money(Math.round(Number(s.bank_end || 0) * 1) / 100);
+  const nextTotal = Math.round(Number(s.bank_end || 0) * 1) / 100;
+  const nextWin = Math.round(nextTotal * 50) / 100;
+  const nextPlace = Math.round((nextTotal - nextWin) * 100) / 100;
+  $("nextStake").textContent = nextTotal > 0 ? money(nextTotal) : "—";
+  $("nextSplit").textContent = nextTotal > 0
+    ? `${money(nextWin)} win · ${money(nextPlace)} place`
+    : "bank too small";
   const pill = $("pendingPill");
   if(s.pending){
     pill.hidden = false;
@@ -471,7 +481,7 @@ function dayMetaHtml(){
     <div class="card">
       <div class="k">Record</div>
       <div class="v">${s.wins}W · ${s.places}P · ${s.losses}L</div>
-      <div class="s">${s.bets} bet${s.bets === 1 ? "" : "s"} · 1% stake ${money(DAY.bank.stake)}</div>
+      <div class="s">${s.bets} bet${s.bets === 1 ? "" : "s"} · 1% e/w ${money(DAY.bank.stake)}</div>
     </div>
     <div class="card">
       <div class="k">Flags</div>
@@ -521,8 +531,10 @@ function raceCard(rc){
     el.insertAdjacentHTML("beforeend",
       `<div class="banner">No each-way bet — ${rc.runners || 0} runners (needs 8+).</div>`);
   }else if(rc.pending){
-    el.insertAdjacentHTML("beforeend",
-      '<div class="banner pending">Awaiting result — target 1% stakes shown; bank unchanged.</div>');
+    const hasTarget = (rc.sel || []).some(s => Number(s.stake) > 0);
+    el.insertAdjacentHTML("beforeend", hasTarget
+      ? '<div class="banner pending">Awaiting result — target 1% each-way stakes shown; bank unchanged.</div>'
+      : '<div class="banner">No bet — bank too small for a 1% stake; bank unchanged.</div>');
   }
 
   for(const s of (rc.sel || [])){
@@ -536,7 +548,11 @@ function raceCard(rc){
       chips.push(`<span class="chip mark">${esc(Math.abs(s.mark))}lb off mark</span>`);
     if(s.odds) chips.push(`<span class="chip">pick ${esc(s.odds)}</span>`);
     chips.push(`<span class="chip sp">SP ${esc(s.sp_txt || "—")}</span>`);
-    if(s.stake > 0) chips.push(`<span class="chip">stake ${money(s.stake)}</span>`);
+    if(s.stake > 0){
+      chips.push(`<span class="chip">stake ${money(s.stake)}</span>`);
+      if(s.stake_win != null)
+        chips.push(`<span class="chip">${money(s.stake_win)} win / ${money(s.stake_place)} place</span>`);
+    }
     if(["WIN","PLACE","LOSE"].includes(s.res))
       chips.push(`<span class="chip ret ${s.ret >= 0 ? "pos" : "neg"}">${signed(s.ret)}</span>`);
 
@@ -552,7 +568,10 @@ function raceCard(rc){
     }else if(s.res === "VOID" || s.res === "NR"){
       line = `<b>${esc(label)}</b> — ${esc(s.note || "no bet")}`;
     }else if(s.res === "PENDING" || s.res == null){
-      line = `<b>Awaiting result</b> — target ${money(s.stake)}`;
+      line = `<b>Awaiting result</b> — target ${money(s.stake)} each-way` +
+             (s.stake_win != null
+               ? ` (${money(s.stake_win)} win / ${money(s.stake_place)} place)`
+               : "");
     }else{
       line = `<b>${esc(label)}</b> — ${esc(s.note || "")}`;
     }
@@ -608,7 +627,7 @@ function renderSeason(){
     ["Max drawdown", money(s.max_drawdown), "peak to trough"],
     ["Peak bank", money(s.max_bank), "season high"],
     ["Low bank", money(s.min_bank), "season low"],
-    ["No-bet picks", String(s.nobets), "fields under 8"],
+    ["No-bet picks", String(s.nobets), "field <8 or pick <5/1"],
     ["Void picks", String(s.voids), "abandoned races"],
     ["NR picks", String(s.nrs), "non-runners"],
     ["Pending picks", String(s.pending), "awaiting results"],
