@@ -8,17 +8,17 @@ book at SP**.
   **0.5% win + 0.5% place**.
 - **Win** pays the SP on the win half and **1/5 of the SP** on the place half.
 - **Place** loses the win half and pays **1/5 of the SP** on the place half.
-- Only races with **8+ actual runners** and picks at **5/1 or above** are bet.
-  There is **no upper price limit**.
+- Only races with **8+ actual runners**, picks at **5/1 or above**, and a last
+  run **within 14 days** are bet. There is **no upper price limit**.
 - All picks in one race share the **pre-race bank**; the bank moves after the race.
 - Actual starting prices from **Sporting Life result pages** — not modelled or forecast odds.
 
 Live app: **https://jobsaboba.github.io/sandstorm1/**
 
-The rest of Sandstorm's locked v5 sheet is unchanged: UK & Irish all-weather
-flat handicaps, course-&-distance winner, ran within 28 days, today's mark
-below the last winning C+D mark, shortest odds first, at most three per race.
-This book only backs those picks at **5/1+**; shorter picks are shown as
+Sandstorm's v5 sheet, with two tightened gates: UK & Irish all-weather flat
+handicaps, course-&-distance winner, **last run within 14 days**, today's mark
+below the last winning C+D mark, priced **5/1+** with no upper limit, shortest
+odds first, at most three per race. Shorter or staler picks are shown as
 NO BET.
 
 ## Settlement model
@@ -32,7 +32,7 @@ Each horse gets one 1% each-way stake, split evenly:
 | Unplaced | `−stake` |
 | Non-runner / withdrawn | no bet |
 | Abandoned / void | no bet |
-| Under 8 runners or under 5/1 | no bet |
+| Under 8 runners, under 5/1, or last run over 14 days | no bet |
 
 At 5/1 a place returns exactly the win half, so the each-way bet breaks even;
 6/1+ places profit. A winner collects both halves.
@@ -106,10 +106,10 @@ Logs go to `~/wonderland/cache/sandstorm-morning.log` and
 
 ## 2026 replay (new rules)
 
-1 Jan → 30 Nov 2026: **1,041 bets · 81W / 211P / 749L · £51.38 staked ·
-−£9.52 P/L · −18.53% ROI · bank £10.00 → £0.48**. The true 50/50 each-way
-split is much harsher than the old single-stake book; the 1% stake falls below
-1p in October, so no further bets are possible this season.
+1 Jan → 30 Nov 2026: **531 bets · 43W / 127P / 361L · £41.69 staked ·
+−£5.69 P/L · −13.65% ROI · bank £10.00 → £4.31** (peak £12.80, max drawdown
+£9.47). The 14-day freshness gate roughly halves the number of bets versus
+the 28-day sheet and cuts the loss; the bank survives, with a £0.04 next stake.
 
 ## Notes
 

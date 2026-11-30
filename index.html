@@ -207,7 +207,7 @@
     <img class="logo" src="icons/icon-192.png" alt="Sandstorm 1%">
     <div style="min-width:0">
       <div class="brandname">Sandstorm <b>1%</b></div>
-      <span class="brandsub">1% each-way · 5/1+ · 8+ runners</span>
+      <span class="brandsub">1% each-way · 5/1+ · 8+ · 14d</span>
     </div>
   </div>
   <div class="topbtns">
@@ -284,7 +284,7 @@
       <ul>
         <li>UK &amp; Irish all-weather flat handicaps.</li>
         <li>Course &amp; distance winner — Sporting Life's own career C+D stat.</li>
-        <li>Ran within the last 28 days.</li>
+        <li>Last run <b>no more than 14 days ago</b>.</li>
         <li>Today's official rating strictly below the last visible C+D winning mark. If the winning run isn't visible, the horse is allowed.</li>
         <li><b>Priced 5/1 or above at selection — no upper limit.</b> Shorter v5 picks are shown as NO BET.</li>
         <li>Ranked shortest odds first, freshest last run as tiebreak; at most three per race.</li>
@@ -299,7 +299,7 @@
         <li><b>Win:</b> the win half pays the SP; the place half also pays 1/5 of the SP. Both halves collect.</li>
         <li><b>Place:</b> the win half loses; the place half pays 1/5 of the SP. At 5/1 a place returns the win half, so the bet breaks even; 6/1+ places profit.</li>
         <li><b>Unplaced:</b> lose the whole 1%.</li>
-        <li>Only races with <b>8+ actual runners</b> and picks at <b>5/1 or above</b> are bet. Smaller fields and shorter picks are shown as NO BET.</li>
+        <li>Only races with <b>8+ actual runners</b>, picks at <b>5/1 or above</b> and a last run <b>within 14 days</b> are bet. Smaller fields, shorter picks and stale runners are shown as NO BET.</li>
         <li>Place odds are <b>always 1/5</b>. Places paid: the number shown on Sporting Life (3, or 4 in 16+ runner races).</li>
         <li>All picks in one race use the same pre-race bank; the bank moves after the race.</li>
         <li>Non-runners, withdrawn and abandoned/void races are no bets. Non-finishers are losses. Dead heats divide the affected half-stake correctly.</li>
@@ -312,7 +312,7 @@
     <div class="rulecard">
       <h2>The data</h2>
       <ul>
-        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>5/1+</b> in <b>8+ runner</b> races.</li>
+        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>5/1+</b> in <b>8+ runner</b> races that ran within <b>14 days</b>.</li>
         <li>Settlement uses the actual starting price / final odds shown on Sporting Life's result pages.</li>
         <li>The daily refresh settles races as they finish and pushes the updated bank.</li>
         <li>Historical picks are the stored Sandstorm backtest sheet. Because that sweep was fetched after racing, historical pick odds often already equal the SP; live picks are scored in the morning and settle at the actual SP later.</li>
@@ -324,7 +324,7 @@
       <h2>Reading the card</h2>
       <ul>
         <li><b>Pick</b> is the price Sandstorm selected at. <b>SP</b> is the actual starting price used to settle.</li>
-        <li><b>NO BET</b> means fewer than 8 runners, a pick below 5/1, or no runnable selection.</li>
+        <li><b>NO BET</b> means fewer than 8 runners, a pick below 5/1, a last run over 14 days ago, or no runnable selection.</li>
         <li><b>VOID</b> is an abandoned/void race; <b>NR</b> is a non-runner. Neither changes the bank.</li>
         <li><b>PENDING</b> is a race that hasn't resulted yet; the target 1% each-way stake (win/place split) is shown but not deducted.</li>
       </ul>
@@ -333,7 +333,7 @@
 </main>
 
 <footer class="hint">
-  <b>Sandstorm 1%</b> · 2026 season · 1% each-way at SP · 5/1+ · 8+ runner races<br>
+  <b>Sandstorm 1%</b> · 2026 season · 1% each-way at SP · 5/1+ · 8+ runners · 14 days<br>
   Data: Sporting Life · Picks: Sandstorm v5 · © Dave Court
   <span id="updated"></span>
 </footer>
@@ -343,7 +343,7 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const APP_VER = "1.1";
+const APP_VER = "1.2";
 
 let INDEX = null, SEASON = null, DAY = null, DAYS = [], CURRENT = null;
 let SCALE = "log";
@@ -627,7 +627,7 @@ function renderSeason(){
     ["Max drawdown", money(s.max_drawdown), "peak to trough"],
     ["Peak bank", money(s.max_bank), "season high"],
     ["Low bank", money(s.min_bank), "season low"],
-    ["No-bet picks", String(s.nobets), "field <8 or pick <5/1"],
+    ["No-bet picks", String(s.nobets), "field <8, pick <5/1 or 14d+"],
     ["Void picks", String(s.voids), "abandoned races"],
     ["NR picks", String(s.nrs), "non-runners"],
     ["Pending picks", String(s.pending), "awaiting results"],

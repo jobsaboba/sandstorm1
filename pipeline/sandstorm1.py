@@ -4,7 +4,7 @@ sandstorm1.py — 🌪️ SANDSTORM 1% engine
 
 The same Sandstorm selection sheet (UK & Irish all-weather handicaps,
 course-&-distance winners dropping below their last winning mark, ran
-inside 28 days, priced 5/1 or above with no upper limit, shortest first,
+inside 14 days, priced 5/1 or above with no upper limit, shortest first,
 max three a race), re-settled as a one-percent each-way bankroll book
 using the actual starting prices shown on Sporting Life's result pages.
 
@@ -12,6 +12,7 @@ Money rules (Dave, 30 Nov 2026):
   * bank starts at £10.00
   * one each-way stake per horse = 1% of the bank at the start of its
     race, rounded to the penny and split 50/50: 0.5% win + 0.5% place
+  * only picks that last ran 14 days ago or less qualify
   * only picks priced 5/1 or above qualify; there is no upper limit
   * only races with 8+ actual runners qualify
   * place terms are always 1/5 of the SP
@@ -72,6 +73,7 @@ STAKE_PCT = 0.01
 EACH_WAY_SPLIT = 0.5
 PLACE_FRACTION = 1.0 / 5.0
 MIN_RUNNERS = 8
+MAX_DAYS_SINCE_RUN = 14
 MIN_ODDS = 5.0
 MAX_ODDS = None            # no upper price limit
 START_DATE = "2026-01-01"
@@ -477,6 +479,7 @@ def settle_race(race: dict, compact: dict, bank: float):
         pos = as_int(rd.get("pos")) if rd else None
         status = str(rd.get("status") or "RUNNER").upper() if rd else None
         pick_odds = parse_odds(s.get("odds"))
+        days_since = as_int(s.get("days"))
         stake = 0.0
         win_stake = 0.0
         place_stake = 0.0
@@ -494,6 +497,11 @@ def settle_race(race: dict, compact: dict, bank: float):
         elif n_runners < MIN_RUNNERS:
             res = "NOBET"
             note = f"{n_runners} runners — each-way needs 8+"
+        elif days_since is None:
+            res, note = "NOBET", "Days since run unknown — needs 14 or less"
+        elif days_since > MAX_DAYS_SINCE_RUN:
+            res = "NOBET"
+            note = f"Last ran {days_since}d ago — needs 14 or less"
         elif pick_odds is None:
             res, note = "NOBET", "No selection price — needs 5/1+"
         elif pick_odds < MIN_ODDS:
@@ -771,10 +779,11 @@ def build_season(days: list[dict]) -> dict:
             "each_way_split": EACH_WAY_SPLIT,
             "place_fraction": PLACE_FRACTION,
             "min_runners": MIN_RUNNERS,
+            "max_days_since_run": MAX_DAYS_SINCE_RUN,
             "min_odds": MIN_ODDS,
             "max_odds": MAX_ODDS,
             "stake_model": ("1% each-way split: 0.5% win + 0.5% place, "
-                            "place pays 1/5 SP, 5/1+ only"),
+                            "place pays 1/5 SP, 5/1+ only, last run ≤14d"),
             "source": "Sporting Life result pages (SP/current odds)",
         },
         "summary": summary,
@@ -878,7 +887,7 @@ def publish(no_push: bool = False) -> int:
 def print_summary(season: dict) -> None:
     s = season["summary"]
     print(f"\n=== 🌪️ SANDSTORM 1% · {season['start']} → {season['end']} ===")
-    print("1% each-way (0.5% win + 0.5% place at 1/5) · 5/1+ · 8+ runners")
+    print("1% each-way (0.5% win + 0.5% place at 1/5) · 5/1+ · 8+ runners · 14d")
     print(f"{s['bets']} bets · W {s['wins']} · P {s['places']} · "
           f"L {s['losses']} · win {s['win_rate']}% / place {s['place_rate']}%")
     print(f"staked £{s['staked']:.2f} · P/L £{s['profit']:+.2f} · "
