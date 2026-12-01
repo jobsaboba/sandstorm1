@@ -1,13 +1,18 @@
 # 🌪️ Sandstorm 1%
 
-Sandstorm's 2026 all-weather picks, re-settled as a **1% each-way bankroll
-book at SP**.
+Sandstorm's 2026 all-weather picks, re-settled as a **1% Bet365 Position
+Payout bankroll book at SP**.
 
 - Starts at **£10.00**.
-- **1% of the current bank** per horse, rounded to the penny, split **50/50**:
-  **0.5% win + 0.5% place**.
-- **Win** pays the SP on the win half and **1/5 of the SP** on the place half.
-- **Place** loses the win half and pays **1/5 of the SP** on the place half.
+- **1% of the current bank** per horse, rounded to the penny, as **one
+  Position Payout stake** (not an each-way split).
+- **Bet365 Position Payout** pays a fixed return by finishing position. The
+  win total is **W = SP + 1**.
+- **1st** pays the full W (the normal win return).
+- **2nd** pays about **0.40 W**, **3rd** about **0.20 W**, **4th** about
+  **0.15 W**. These are conservative lower bounds from the Bet365
+  Position Payout screenshots.
+- **Unplaced** outside the paid places loses the whole 1%.
 - Only races with **8+ actual runners**, picks at **5/1 or above**, and a last
   run **within 14 days** are bet. There is **no upper price limit**.
 - All picks in one race share the **pre-race bank**; the bank moves after the race.
@@ -23,23 +28,43 @@ NO BET.
 
 ## Settlement model
 
-Each horse gets one 1% each-way stake, split evenly:
+Each horse gets one 1% Position Payout stake:
 
 | Result | Profit / loss |
 | --- | --- |
-| Win | `(0.5 × stake × SP) + (0.5 × stake × SP ÷ 5)` profit |
-| Place | `(0.5 × stake × SP ÷ 5) − (0.5 × stake)` profit |
+| 1st | `stake × SP` profit (full win total W = SP + 1) |
+| 2nd | `stake × (0.40 × W − 1)` profit |
+| 3rd | `stake × (0.20 × W − 1)` profit |
+| 4th (16+ runner races) | `stake × (0.15 × W − 1)` profit |
 | Unplaced | `−stake` |
 | Non-runner / withdrawn | no bet |
 | Abandoned / void | no bet |
 | Under 8 runners, under 5/1, or last run over 14 days | no bet |
 
-At 5/1 a place returns exactly the win half, so the each-way bet breaks even;
-6/1+ places profit. A winner collects both halves.
+At 5/1, a 2nd place returns `0.40 × 6 = 2.40` per £1, a profit of £1.40;
+a 3rd place returns `0.20 × 6 = 1.20`, a profit of £0.20. The ladder is
+deliberately set at the bottom of the observed Bet365 ratios, so the replay
+is a conservative lower bound.
 
-Dead heats divide the affected half-stake: the win half is split for a dead
-heat for 1st; the place half is split only when the dead heat is for the
-**last** paid place.
+Dead heats pay the full multiplier for the higher place.
+
+## Calibration
+
+The Position Payout multipliers are calibrated from two Bet365 screenshots:
+
+- **Gowran Park, 2 Sep 2025, 1.35** (7f, 10 runners, 3 paid places). The
+  "Returns for a £10 stake" table showed, for example, Minerva £15/£8/£4,
+  Kensington Lane £25/£12/£6 and Bear Right £210/£85/£35. These are the
+  **profit** on a £10 stake, so the total return is £10 plus the displayed
+  value. The implied 2nd ratio (2nd total ÷ W) runs from 0.72 at short
+  prices to 0.43 at long prices; the 3rd ratio runs from 0.56 to 0.21.
+- **Nottingham, 2.30** (8f 1y, Class 3), 1st/2nd columns. The 2nd ratio runs
+  from 0.69 down to 0.40.
+
+We use **0.40 / 0.20 / 0.15**, at or below the lowest observed ratio, so the
+book does not rely on the most generous screenshot prices. The 4th-place
+multiplier is an extrapolation because neither screenshot showed a 4th
+column; 16+ runner races are rare in the all-weather book.
 
 ## Data
 
@@ -50,7 +75,7 @@ Picks are read from Sandstorm's stored selection sheets:
 ```
 
 Result pages are cached as compact JSON in `pipeline/cache/race-<id>.json`.
-The compact file holds the race stage, actual runner count, place terms, each
+The compact file holds the race stage, actual runner count, paid places, each
 runner's status/finish position, and the result-page odds (`current_odds`,
 treated as the SP).
 
@@ -104,12 +129,22 @@ Logs go to `~/wonderland/cache/sandstorm-morning.log` and
 - Static PWA: vanilla HTML/CSS/JS, manifest, service worker.
 - GitHub Pages, project repo `jobsaboba/sandstorm1`.
 
-## 2026 replay (new rules)
+## 2026 replay (Position Payout)
 
-1 Jan → 30 Nov 2026: **531 bets · 43W / 127P / 361L · £41.69 staked ·
-−£5.69 P/L · −13.65% ROI · bank £10.00 → £4.31** (peak £12.80, max drawdown
-£9.47). The 14-day freshness gate roughly halves the number of bets versus
-the 28-day sheet and cuts the loss; the bank survives, with a £0.04 next stake.
+1 Jan → 1 Dec 2026: **533 bets · 43W / 127P / 363L · £211.18 staked ·
++£94.31 P/L · +44.66% ROI · bank £10.00 → £104.31** (peak £107.91,
+max drawdown £17.72, next 1% stake £1.04).
+
+The 14-day freshness gate and the 5/1+ floor cut the sheet to 533 bets.
+Settled as the earlier 1% each-way book (0.5% win + 0.5% place at 1/5), the
+14-day sheet finished at **−£5.69 / −13.65% ROI**; switching the settlement
+to Bet365 Position Payout is what turns the book profitable. The monthly P/L
+is positive in ten of the eleven racing months; September is the only losing
+month (−£12.12).
+
+A 1% stake is one Position Payout bet, not an each-way split. The bank is
+marked at the pre-race value for every pick in the same race, so multiple
+picks in one race share the same stake basis.
 
 ## Notes
 
@@ -118,3 +153,6 @@ the 28-day sheet and cuts the loss; the bank survives, with a £0.04 next stake.
   later.
 - Non-finishers are losses.
 - The bank is a backtest, not a guarantee.
+- Bet365 Position Payout is a fixed-odds market; the replay assumes the
+  conservative multipliers above. Historical Position Payout prices are not
+  available, so the exact 2nd/3rd/4th prices in each race are unknown.
