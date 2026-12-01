@@ -708,7 +708,7 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
         "bank_start": r2(day_start),
         "bank_end": r2(bank),
     }
-    return {
+    payload = {
         "date": dstr,
         "updated": now_iso(),
         "bank": {"start": r2(day_start), "stake": stake_for(day_start),
@@ -717,7 +717,10 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
                  "end": r2(bank)},
         "summary": summary,
         "races": races,
-    }, bank
+    }
+    if dstr > london_today():
+        payload["preview"] = True
+    return payload, bank
 
 
 def build_season(days: list[dict]) -> dict:
@@ -821,17 +824,33 @@ def build_season(days: list[dict]) -> dict:
     }
 
 
-def build_all(refresh: bool = False) -> dict:
-    end = london_today()
+def draft_has_races(dstr: str) -> bool:
+    """True when Sandstorm has already written a non-empty sheet for a day."""
+    p = DRAFT_DIR / dstr / "selections.json"
+    try:
+        return bool(json.loads(p.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
+
+
+def build_all(refresh: bool = False, end: str | None = None,
+              refresh_days: set[str] | None = None) -> dict:
+    today = london_today()
+    end_date = date.fromisoformat(end) if end else date.fromisoformat(today)
     start = date.fromisoformat(START_DATE)
     days = []
     bank = BANK_START
-    total = (date.fromisoformat(end) - start).days + 1
+    total = (end_date - start).days + 1
     done = 0
     changed = 0
-    for dstr in daterange(start, date.fromisoformat(end)):
+    # The live day must be refetched even when a non-final compact exists,
+    # so overnight non-runners and result badges are picked up. The evening
+    # preview refreshes tomorrow too; settle-only runs refresh today only.
+    live = refresh_days if refresh_days is not None else {today}
+    for dstr in daterange(start, end_date):
         done += 1
-        payload, bank = build_day(dstr, bank, refresh=refresh)
+        payload, bank = build_day(dstr, bank,
+                                  refresh=refresh or dstr in live)
         days.append(payload)
         if write_if_changed(DATA / f"{dstr}.json", payload):
             changed += 1
@@ -842,7 +861,7 @@ def build_all(refresh: bool = False) -> dict:
                   flush=True)
 
     season = build_season(days)
-    latest = days[-1] if days else empty_day(end, BANK_START)
+    latest = days[-1] if days else empty_day(end_date.isoformat(), BANK_START)
     if write_if_changed(DATA / "latest.json", latest):
         changed += 1
     if write_if_changed(DATA / "season.json", season):
@@ -931,6 +950,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-push", action="store_true", help="commit but do not push")
     ap.add_argument("--refresh", action="store_true",
                     help="force refetch of result pages")
+    ap.add_argument("--through", metavar="YYYY-MM-DD",
+                    help="build through a future day (evening preview)")
     ap.add_argument("--summary", action="store_true", help="print the season summary")
     args = ap.parse_args(argv)
 
@@ -942,8 +963,23 @@ def main(argv=None) -> int:
         print_summary(season)
         return 0
 
+    today = london_today()
+    if args.through:
+        end = args.through
+        refresh_days = {today, args.through}
+    elif args.settle:
+        tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+        # Keep an evening preview alive through the rest of today's
+        # settlement runs; the 05:00 morning publish re-scores today and
+        # drops any later preview.
+        end = tomorrow if draft_has_races(tomorrow) else today
+        refresh_days = {today, end}
+    else:
+        end = today
+        refresh_days = {today}
+
     refresh = args.refresh or args.settle
-    season = build_all(refresh=refresh)
+    season = build_all(refresh=refresh, end=end, refresh_days=refresh_days)
     print_summary(season)
     if args.publish:
         return publish(no_push=args.no_push)

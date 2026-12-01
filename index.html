@@ -109,6 +109,7 @@
     padding:7px 9px; font-size:.62rem; line-height:1.45; margin:0 0 9px}
   .banner.void{border-color:#333; background:#141416; color:#b9b9c1}
   .banner.pending{border-color:#2d2d50; background:#0e0e1c; color:#c7d2fe}
+  .banner.preview{border-color:#1e3a5f; background:#0b1220; color:#bfdbfe}
 
   .sel{background:var(--panel2); border:1px solid #232326; border-radius:14px;
     padding:9px 11px; margin-bottom:8px}
@@ -315,8 +316,9 @@
       <ul>
         <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>3/1+</b> in <b>8+ runner</b> races that ran within <b>14 days</b>.</li>
         <li>Settlement uses the actual starting price / final odds shown on Sporting Life's result pages.</li>
+        <li>Tomorrow's card is previewed each evening after racing and re-scored at <b>05:00</b>; early odds and non-runners can change.</li>
         <li>The daily refresh settles races as they finish and pushes the updated bank.</li>
-        <li>Historical picks are the stored Sandstorm backtest sheet. Because that sweep was fetched after racing, historical pick odds often already equal the SP; live picks are scored in the morning and settle at the actual SP later.</li>
+        <li>Historical picks are the stored Sandstorm backtest sheet. Because that sweep was fetched after racing, historical pick odds often already equal the SP; live picks are previewed the evening before, re-scored in the morning, and settle at the actual SP later.</li>
       </ul>
       <p style="margin-top:8px">Source: <b>sportinglife.com</b> racecards &amp; results. This is a backtest, not a guarantee.</p>
     </div>
@@ -344,7 +346,7 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const APP_VER = "1.2";
+const APP_VER = "1.3";
 
 let INDEX = null, SEASON = null, DAY = null, DAYS = [], CURRENT = null;
 let SCALE = "log";
@@ -495,6 +497,10 @@ function renderDay(){
   if(!DAY || !(DAY.races || []).length){
     app.innerHTML = '<div class="empty">No Sandstorm qualifiers on this date.</div>';
     return;
+  }
+  if(DAY.preview){
+    app.insertAdjacentHTML("beforeend",
+      '<div class="banner preview">Tomorrow’s provisional card — some early markets are not priced yet; re-scored at 05:00.</div>');
   }
   for(const rc of DAY.races){
     try{ app.appendChild(raceCard(rc)); }

@@ -86,7 +86,7 @@ The app data is static JSON:
 
 ```
 data/YYYY-MM-DD.json   one day: races, picks, SP, stake, return, bank
-data/latest.json       the current day
+data/latest.json       the latest sheet (today or tomorrow's preview)
 data/index.json        small bootstrap index
 data/season.json       season summary, months, chart, records
 ```
@@ -108,23 +108,46 @@ python3 pipeline/sandstorm1.py --settle --publish
 # Morning: rebuild the day's pending picks + push
 python3 pipeline/sandstorm1.py --publish
 
+# Evening: build tomorrow as a provisional pending sheet + push
+python3 pipeline/sandstorm1.py --publish --through 2026-12-02
+
 # Print the season summary without rebuilding
 python3 pipeline/sandstorm1.py --summary
 ```
 
 `--publish` commits and pushes the app data (plus any changed result-page cache)
 to GitHub; the phone app pulls it on ⟳. `--no-push` commits locally without
-pushing.
+pushing. `--through YYYY-MM-DD` builds one future day as a provisional preview;
+`--settle` automatically keeps an existing future preview in place while it
+settles today.
 
 ## Automation
 
-- `~/.local/bin/sandstorm-morning.sh` runs after the Sandstorm 05:00 publish and
-  pushes the new day as pending.
+- `~/.local/bin/sandstorm-morning.sh` runs after the Sandstorm 05:00 publish,
+  re-scores today with fresh cards (`--refresh`), and pushes the day as pending.
+- `~/.local/bin/sandstorm-evening.sh` runs at 20:45, scores tomorrow's cards,
+  and publishes them as the latest provisional sheet.
 - `~/.local/bin/results-refresh.sh` runs every 30 minutes through the racing
-  afternoon, settles finished races, and pushes the updated bank.
+  afternoon, settles finished races, and pushes the updated bank. Its settle
+  run keeps the evening preview live until the morning rollover.
 
-Logs go to `~/wonderland/cache/sandstorm-morning.log` and
+Logs go to `~/wonderland/cache/sandstorm-morning.log`,
+`~/wonderland/cache/sandstorm-evening.log` and
 `~/racing-scripts/cache/results-cron.log`.
+
+## Evening preview
+
+The evening job runs the same Sandstorm engine against tomorrow's racecards
+and publishes the qualifying horses as a pending day. The phone opens on
+tomorrow's card, with the provisional banner, and today's results stay one tap
+back.
+
+- It is a **preview**: early markets may not be priced yet, prices can drift,
+  horses can be withdrawn, and Bet365 Position Payout does not open until
+  10:00, so no Position Payout price can be taken the night before.
+- At 05:00 the morning job re-scores today against fresh cards and replaces
+  the preview with the final morning sheet.
+- If tomorrow has no all-weather handicaps, the script leaves today as latest.
 
 ## Stack
 
