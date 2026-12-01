@@ -4,7 +4,7 @@ sandstorm1.py — 🌪️ SANDSTORM 1% engine
 
 The same Sandstorm selection sheet (UK & Irish all-weather handicaps,
 course-&-distance winners dropping below their last winning mark, ran
-inside 14 days, priced 5/1 or above with no upper limit, shortest first,
+inside 14 days, priced 3/1 or above with no upper limit, shortest first,
 max three a race), re-settled as a one-percent **Bet365 Position Payout**
 bankroll book using the actual starting prices shown on Sporting Life's
 result pages.
@@ -14,7 +14,7 @@ Money rules (Dave, 30 Nov 2026):
   * one Position Payout stake per horse = 1% of the bank at the start of
     its race, rounded to the penny (one stake, not an each-way split)
   * only picks that last ran 14 days ago or less qualify
-  * only picks priced 5/1 or above qualify; there is no upper limit
+  * only picks priced 3/1 or above qualify; there is no upper limit
   * only races with 8+ actual runners qualify
   * Bet365 Position Payout multipliers, as a share of the win total
     W = SP + 1: 1st = W, 2nd ≈ 0.40 W, 3rd ≈ 0.20 W, 4th ≈ 0.15 W
@@ -75,7 +75,7 @@ BANK_START = 10.0
 STAKE_PCT = 0.01
 MIN_RUNNERS = 8
 MAX_DAYS_SINCE_RUN = 14
-MIN_ODDS = 5.0
+MIN_ODDS = 3.0
 MAX_ODDS = None            # no upper price limit
 
 # Bet365 Position Payout — total return per £1 staked as a share of the
@@ -527,17 +527,15 @@ def settle_race(race: dict, compact: dict, bank: float):
             res = "NOBET"
             note = f"Last ran {days_since}d ago — needs 14 or less"
         elif pick_odds is None:
-            res, note = "NOBET", "No selection price — needs 5/1+"
+            res, note = "NOBET", "No selection price — needs 3/1+"
         elif pick_odds < MIN_ODDS:
             res = "NOBET"
-            note = f"Priced {s.get('odds')} — needs 5/1+"
+            note = f"Priced {s.get('odds')} — needs 3/1+"
         elif pending:
             stake, win_stake, place_stake = stake_parts(bank)
             if stake <= 0:
-                win_stake = place_stake = 0.0
-                res, note = "NOBET", "Bank too small for a 1% stake"
-            else:
-                res, note = None, "Awaiting result"
+                continue
+            res, note = None, "Awaiting result"
         elif rd is None:
             res, note = "UNKNOWN", "Not found on result page"
         elif sp is None:
@@ -545,9 +543,8 @@ def settle_race(race: dict, compact: dict, bank: float):
         else:
             total, win_stake, place_stake = stake_parts(bank)
             if total <= 0:
-                win_stake = place_stake = 0.0
-                res, note = "NOBET", "Bank too small for a 1% stake"
-            elif pos in (None, 0):
+                continue
+            if pos in (None, 0):
                 stake = total
                 res, ret = "LOSE", -total
                 note = "Did not finish — loss"
@@ -665,6 +662,22 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
             continue
         compact = ensure_compact(race, refresh=refresh)
         rows, meta, bank = settle_race(race, compact, bank)
+        totals["bets"] += meta["bets"]
+        totals["wins"] += meta["wins"]
+        totals["places"] += meta["places"]
+        totals["losses"] += meta["losses"]
+        totals["nobets"] += meta["nobets"]
+        totals["voids"] += meta["voids"]
+        totals["nrs"] += meta["nrs"]
+        totals["pending"] += meta["pending_sels"]
+        staked += meta["staked"]
+        profit += meta["profit"]
+        # Only qualifying horses are shown. The filtered-out picks still
+        # count in the season no-bet total, but they are not exposed in the
+        # day payload; races with nothing left to show are dropped too.
+        visible = [x for x in rows if x["res"] != "NOBET"]
+        if not visible:
+            continue
         races.append({
             "time": race.get("time"),
             "meeting": race.get("meeting"),
@@ -678,18 +691,8 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
             "void": meta["void"],
             "pending": meta["pending"],
             "bank_after": meta["bank_after"],
-            "sel": rows,
+            "sel": visible,
         })
-        totals["bets"] += meta["bets"]
-        totals["wins"] += meta["wins"]
-        totals["places"] += meta["places"]
-        totals["losses"] += meta["losses"]
-        totals["nobets"] += meta["nobets"]
-        totals["voids"] += meta["voids"]
-        totals["nrs"] += meta["nrs"]
-        totals["pending"] += meta["pending_sels"]
-        staked += meta["staked"]
-        profit += meta["profit"]
 
     summary = {
         "bets": totals["bets"],
@@ -798,7 +801,7 @@ def build_season(days: list[dict]) -> dict:
             "max_odds": MAX_ODDS,
             "stake_model": ("1% Bet365 Position Payout: one stake per horse, "
                             "1st pays full win total, 2nd ≈ 0.40 W, 3rd ≈ 0.20 W, "
-                            "4th ≈ 0.15 W; 5/1+ only, last run ≤14d"),
+                            "4th ≈ 0.15 W; 3/1+ only, last run ≤14d"),
             "source": "Sporting Life result pages (SP/current odds)",
         },
         "summary": summary,
@@ -902,7 +905,7 @@ def publish(no_push: bool = False) -> int:
 def print_summary(season: dict) -> None:
     s = season["summary"]
     print(f"\n=== 🌪️ SANDSTORM 1% · {season['start']} → {season['end']} ===")
-    print("1% Bet365 Position Payout · 5/1+ · 8+ runners · 14d")
+    print("1% Bet365 Position Payout · 3/1+ · 8+ runners · 14d")
     print(f"{s['bets']} bets · W {s['wins']} · P {s['places']} · "
           f"L {s['losses']} · win {s['win_rate']}% / place {s['place_rate']}%")
     print(f"staked £{s['staked']:.2f} · P/L £{s['profit']:+.2f} · "
