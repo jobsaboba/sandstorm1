@@ -2,7 +2,7 @@
 """
 sandstorm1.py — 🌪️ SANDSTORM 1% engine
 
-The same Sandstorm selection sheet (UK all-weather handicaps,
+The same Sandstorm selection sheet (UK & Irish all-weather handicaps,
 course-&-distance winners dropping below their last winning mark, ran
 inside 14 days, priced 3/1 or above with no upper limit, shortest first,
 max three a race), re-settled as a one-percent **Bet365 Position Payout**
@@ -77,9 +77,6 @@ MIN_RUNNERS = 8
 MAX_DAYS_SINCE_RUN = 14
 MIN_ODDS = 3.0
 MAX_ODDS = None            # no upper price limit
-
-# Dundalk is Irish racing; this book is UK all-weather only.
-EXCLUDED_MEETINGS = {"dundalk"}
 
 # Bet365 Position Payout — total return per £1 staked as a share of the
 # win total W = SP + 1 (a £1 bet at 7/1 has W = 8). Calibrated from the
@@ -660,8 +657,6 @@ def build_day(dstr: str, bank: float, refresh: bool = False):
     profit = 0.0
 
     for race in drafts:
-        if norm(race.get("meeting")) in EXCLUDED_MEETINGS:
-            continue
         sels = race.get("selections") or []
         if not sels:
             continue

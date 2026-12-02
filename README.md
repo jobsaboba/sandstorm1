@@ -15,7 +15,6 @@ Payout bankroll book at SP**.
 - **Unplaced** outside the paid places loses the whole 1%.
 - Only races with **8+ actual runners**, picks at **3/1 or above**, and a last
   run **within 14 days** are bet. There is **no upper price limit**.
-- **Dundalk is excluded** — the book is UK all-weather only.
 - Horses that fail the filters are **not shown**; races with nothing left to
   show are hidden too.
 - All picks in one race share the **pre-race bank**; the bank moves after the race.
@@ -23,7 +22,7 @@ Payout bankroll book at SP**.
 
 Live app: **https://jobsaboba.github.io/sandstorm1/**
 
-Sandstorm's v5 sheet, with two tightened gates: UK all-weather flat
+Sandstorm's v5 sheet, with two tightened gates: UK & Irish all-weather flat
 handicaps, course-&-distance winner, **last run within 14 days**, today's mark
 below the last winning C+D mark, priced **3/1+** with no upper limit, shortest
 odds first, at most three per race. Shorter or staler picks are filtered out
@@ -158,17 +157,16 @@ back.
 
 ## 2026 replay (Position Payout)
 
-1 Jan → 2 Dec 2026: **631 bets · 66W / 172P / 393L · £264.54 staked ·
-+£81.16 P/L · +30.68% ROI · bank £10.00 → £91.16** (peak £94.92,
-max drawdown £21.38, next 1% stake £0.91).
+1 Jan → 1 Dec 2026: **734 bets · 81W / 195P / 458L · £410.37 staked ·
++£186.74 P/L · +45.51% ROI · bank £10.00 → £196.74** (peak £200.74,
+max drawdown £22.43, next 1% stake £1.97).
 
-The 14-day freshness gate and the 3/1+ floor leave 631 bets; another 1,129
+The 14-day freshness gate and the 3/1+ floor leave 734 bets; another 1,240
 picks were filtered out by the 8-runner / 3/1+ / 14-day gates and are hidden
 from the card. The earlier 5/1+ 1% each-way version of this sheet finished at
 **−£5.69 / −13.65% ROI**; switching the settlement to Bet365 Position Payout
 is what turns the book profitable. The monthly P/L is positive in ten of the
-twelve months so far; September is the worst at −£14.44, with December still
-in progress at −£1.53.
+eleven racing months; September is the only losing month (−£14.52).
 
 A 1% stake is one Position Payout bet, not an each-way split. The bank is
 marked at the pre-race value for every pick in the same race, so multiple
