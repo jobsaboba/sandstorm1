@@ -281,14 +281,14 @@
   <section id="tab-rules" class="tabpane" hidden>
     <div class="rulecard">
       <h2>The picks</h2>
-      <p>Sandstorm's v5 sheet, with the book's odds gate:</p>
+      <p>Sandstorm's v6 sheet, with the book's odds gate:</p>
       <ul>
         <li>UK &amp; Irish all-weather flat handicaps.</li>
         <li>Course &amp; distance winner — Sporting Life's own career C+D stat.</li>
-        <li>Last run <b>no more than 14 days ago</b>.</li>
-        <li>Today's official rating strictly below the last visible C+D winning mark. If the winning run isn't visible, the horse is allowed.</li>
-        <li><b>Priced 3/1 or above at selection — no upper limit.</b> Shorter v5 picks are not bet and are not shown.</li>
-        <li>Ranked shortest odds first, freshest last run as tiebreak; at most three per race.</li>
+        <li>Last run <b>no more than 14 days ago</b>, unless the horse is at or below its latest winning C+D mark — those are exempt.</li>
+        <li>Today's official rating <b>at or below</b> the latest winning C+D mark from the horse's lifetime profile. Raised horses are vetoed.</li>
+        <li><b>Priced 3/1 or above at selection — no upper limit.</b> Shorter v6 picks are not bet and are not shown.</li>
+        <li>Ranked shortest odds first, freshest last run as tiebreak. Three per race is the cap for unverified marks; every verified at/below-mark qualifier is included.</li>
       </ul>
     </div>
 
@@ -301,7 +301,7 @@
         <li><b>1st</b> pays the full W (the normal win return).</li>
         <li><b>2nd</b> pays about <b>0.40 W</b>, <b>3rd</b> about <b>0.20 W</b>, <b>4th</b> about <b>0.15 W</b> — conservative lower bounds from the Bet365 screenshots.</li>
         <li><b>Unplaced</b> outside the paid places loses the whole 1%.</li>
-        <li>Only races with <b>8+ actual runners</b>, picks at <b>3/1 or above</b> and a last run <b>within 14 days</b> are bet. Smaller fields, shorter picks and stale runners are filtered out and not shown.</li>
+        <li>Only races with <b>8+ actual runners</b>, picks at <b>3/1 or above</b> and (for unverified marks) a last run <b>within 14 days</b> are bet. At/below-mark picks are exempt from the 14-day gate. Smaller fields and shorter picks are filtered out and not shown.</li>
         <li>Paid places follow the race terms: <b>3 places for 8–15 runners, 4 places for 16+</b>.</li>
         <li>All picks in one race use the same pre-race bank; the bank moves after the race.</li>
         <li>Non-runners, withdrawn and abandoned/void races are no bets. Non-finishers are losses. Dead heats pay the full multiplier for the higher place.</li>
@@ -314,7 +314,7 @@
     <div class="rulecard">
       <h2>The data</h2>
       <ul>
-        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>3/1+</b> in <b>8+ runner</b> races that ran within <b>14 days</b>.</li>
+        <li>Picks come from Sandstorm's stored <code>drafts-28</code> selection sheet; this book backs only those priced <b>3/1+</b> in <b>8+ runner</b> races, with the <b>14-day</b> gate waived for at/below-mark picks.</li>
         <li>Settlement uses the actual starting price / final odds shown on Sporting Life's result pages.</li>
         <li>Tomorrow's card is previewed each evening after racing and re-scored at <b>05:00</b>; early odds and non-runners can change.</li>
         <li>The daily refresh settles races as they finish and pushes the updated bank.</li>
@@ -336,8 +336,8 @@
 </main>
 
 <footer class="hint">
-  <b>Sandstorm 1%</b> · 2026 season · 1% Bet365 Position Payout at SP · 3/1+ · 8+ runners · 14 days<br>
-  Data: Sporting Life · Picks: Sandstorm v5 · © Dave Court
+  <b>Sandstorm 1%</b> · 2026 season · 1% Bet365 Position Payout at SP · 3/1+ · 8+ runners · 14d (waived at mark)<br>
+  Data: Sporting Life · Picks: Sandstorm v6 · © Dave Court
   <span id="updated"></span>
 </footer>
 
@@ -548,6 +548,12 @@ function raceCard(rc){
     if(s.days != null) chips.push(`<span class="chip days">${esc(s.days)}d</span>`);
     if(s.mark != null && s.mark < 0)
       chips.push(`<span class="chip mark">${esc(Math.abs(s.mark))}lb off mark</span>`);
+    if(s.mark === 0)
+      chips.push(`<span class="chip mark">at winning mark</span>`);
+    if(s.stale_waived)
+      chips.push(`<span class="chip mark">stale run allowed</span>`);
+    if(s.lifetime_wins != null)
+      chips.push(`<span class="chip">${esc(s.lifetime_wins)}W · best ${esc(s.best_win_mark ?? "—")}</span>`);
     if(s.odds) chips.push(`<span class="chip">pick ${esc(s.odds)}</span>`);
     chips.push(`<span class="chip sp">SP ${esc(s.sp_txt || "—")}</span>`);
     if(s.stake > 0)

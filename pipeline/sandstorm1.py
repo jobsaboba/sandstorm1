@@ -3,17 +3,18 @@
 sandstorm1.py — 🌪️ SANDSTORM 1% engine
 
 The same Sandstorm selection sheet (UK & Irish all-weather handicaps,
-course-&-distance winners dropping below their last winning mark, ran
-inside 14 days, priced 3/1 or above with no upper limit, shortest first,
-max three a race), re-settled as a one-percent **Bet365 Position Payout**
-bankroll book using the actual starting prices shown on Sporting Life's
-result pages.
+course-&-distance winners at or below their last winning mark, priced
+3/1 or above, shortest first; the 14-day window is waived for
+at/below-mark picks), re-settled as a one-percent **Bet365 Position
+Payout** bankroll book using the actual starting prices shown on
+Sporting Life's result pages.
 
 Money rules (Dave, 30 Nov 2026):
   * bank starts at £10.00
   * one Position Payout stake per horse = 1% of the bank at the start of
     its race, rounded to the penny (one stake, not an each-way split)
-  * only picks that last ran 14 days ago or less qualify
+  * picks at/below their latest winning mark are exempt from the 14-day
+    window; unverified marks still need a run inside 14 days
   * only picks priced 3/1 or above qualify; there is no upper limit
   * only races with 8+ actual runners qualify
   * Bet365 Position Payout multipliers, as a share of the win total
@@ -50,6 +51,7 @@ import argparse
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -60,11 +62,16 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
+import urllib3.util.connection as _urllib3_conn
+
+# SL's CDN sometimes advertises a black-holed IPv6 route; force IPv4.
+_urllib3_conn.allowed_gai_family = lambda: socket.AF_INET
 
 BASE = Path(__file__).resolve().parent.parent
 CACHE = BASE / "pipeline" / "cache"
 DATA = BASE / "data"
-DRAFT_DIR = Path.home() / "wonderland" / "drafts-28"
+DRAFT_DIR = Path(os.environ.get(
+    "STORM_DRAFTS", Path.home() / "wonderland" / "drafts-28"))
 WON_CACHE = Path.home() / "wonderland" / "cache"
 SL = "https://www.sportinglife.com"
 
@@ -504,6 +511,15 @@ def settle_race(race: dict, compact: dict, bank: float):
         status = str(rd.get("status") or "RUNNER").upper() if rd else None
         pick_odds = parse_odds(s.get("odds"))
         days_since = as_int(s.get("days"))
+        # v6: Sandstorm now selects C+D winners at/below their last winning
+        # mark regardless of freshness.  Honour the stored waiver instead
+        # of re-imposing the old 14-day gate (Willolarupi, 41d, 3 Dec).
+        at_or_below = s.get("at_or_below")
+        if at_or_below is None:
+            stored_mark = as_int(s.get("mark"))
+            at_or_below = stored_mark is not None and stored_mark <= 0
+        stale_waived = bool(at_or_below and pick_odds is not None
+                            and pick_odds >= MIN_ODDS)
         stake = 0.0
         win_stake = 0.0
         place_stake = 0.0
@@ -521,11 +537,12 @@ def settle_race(race: dict, compact: dict, bank: float):
         elif n_runners < MIN_RUNNERS:
             res = "NOBET"
             note = f"{n_runners} runners — Position Payout needs 8+"
-        elif days_since is None:
+        elif not stale_waived and days_since is None:
             res, note = "NOBET", "Days since run unknown — needs 14 or less"
-        elif days_since > MAX_DAYS_SINCE_RUN:
+        elif not stale_waived and days_since > MAX_DAYS_SINCE_RUN:
             res = "NOBET"
-            note = f"Last ran {days_since}d ago — needs 14 or less"
+            note = (f"Last ran {days_since}d ago — needs 14 or less "
+                    f"(no at/below-mark waiver)")
         elif pick_odds is None:
             res, note = "NOBET", "No selection price — needs 3/1+"
         elif pick_odds < MIN_ODDS:
@@ -578,8 +595,14 @@ def settle_race(race: dict, compact: dict, bank: float):
             "cd": s.get("cd_history"),
             "days": s.get("days"),
             "mark": s.get("mark"),
+            "mark_state": s.get("mark_state"),
+            "at_or_below": s.get("at_or_below_mark"),
+            "stale_waived": s.get("stale_waived"),
             "or": s.get("or"),
             "ref_bha": s.get("ref_bha"),
+            "lifetime_wins": s.get("lifetime_wins"),
+            "best_win_mark": s.get("best_win_mark"),
+            "best_track_win_mark": s.get("best_track_win_mark"),
             "odds": s.get("odds"),
             "sp": show_sp,
             "sp_txt": show_sp_txt,
@@ -804,7 +827,8 @@ def build_season(days: list[dict]) -> dict:
             "max_odds": MAX_ODDS,
             "stake_model": ("1% Bet365 Position Payout: one stake per horse, "
                             "1st pays full win total, 2nd ≈ 0.40 W, 3rd ≈ 0.20 W, "
-                            "4th ≈ 0.15 W; 3/1+ only, last run ≤14d"),
+                            "4th ≈ 0.15 W; 3/1+ only, 14d waived "
+                            "at/below the winning mark"),
             "source": "Sporting Life result pages (SP/current odds)",
         },
         "summary": summary,
@@ -924,7 +948,8 @@ def publish(no_push: bool = False) -> int:
 def print_summary(season: dict) -> None:
     s = season["summary"]
     print(f"\n=== 🌪️ SANDSTORM 1% · {season['start']} → {season['end']} ===")
-    print("1% Bet365 Position Payout · 3/1+ · 8+ runners · 14d")
+    print("1% Bet365 Position Payout · 3/1+ · 8+ runners · "
+          "14d (waived at/below mark)")
     print(f"{s['bets']} bets · W {s['wins']} · P {s['places']} · "
           f"L {s['losses']} · win {s['win_rate']}% / place {s['place_rate']}%")
     print(f"staked £{s['staked']:.2f} · P/L £{s['profit']:+.2f} · "

@@ -13,8 +13,11 @@ Payout bankroll book at SP**.
   **0.15 W**. These are conservative lower bounds from the Bet365
   Position Payout screenshots.
 - **Unplaced** outside the paid places loses the whole 1%.
-- Only races with **8+ actual runners**, picks at **3/1 or above**, and a last
-  run **within 14 days** are bet. There is **no upper price limit**.
+- Only races with **8+ actual runners** and picks at **3/1 or above** are
+  bet. There is **no upper price limit**.
+- The **14-day** freshness gate applies to unverified marks; picks **at or
+  below their latest winning C+D mark are exempt** (Willolarupi, 41 days,
+  Southwell 3 Dec 2026).
 - Horses that fail the filters are **not shown**; races with nothing left to
   show are hidden too.
 - All picks in one race share the **pre-race bank**; the bank moves after the race.
@@ -22,11 +25,11 @@ Payout bankroll book at SP**.
 
 Live app: **https://jobsaboba.github.io/sandstorm1/**
 
-Sandstorm's v5 sheet, with two tightened gates: UK & Irish all-weather flat
-handicaps, course-&-distance winner, **last run within 14 days**, today's mark
-below the last winning C+D mark, priced **3/1+** with no upper limit, shortest
-odds first, at most three per race. Shorter or staler picks are filtered out
-and not shown.
+Sandstorm's v6 sheet, with two tightened gates: UK & Irish all-weather flat
+handicaps, course-&-distance winner, today's mark **at or below** the latest
+lifetime winning C+D mark, priced **3/1+** with no upper limit, shortest odds
+first. The 14-day gate is waived for at/below-mark picks; unverified marks
+still need a recent run. Shorter picks are filtered out and not shown.
 
 ## Settlement model
 
@@ -41,7 +44,7 @@ Each horse gets one 1% Position Payout stake:
 | Unplaced | `−stake` |
 | Non-runner / withdrawn | no bet |
 | Abandoned / void | no bet |
-| Under 8 runners, under 3/1, or last run over 14 days | no bet |
+| Under 8 runners, under 3/1, or unverified mark last run over 14 days | no bet |
 
 At 3/1, a 2nd place returns `0.40 × 4 = 1.60` per £1, a profit of £0.60;
 a 3rd place returns `0.20 × 4 = 0.80`, a loss of £0.20. At 5/1 the 3rd
@@ -155,18 +158,20 @@ back.
 - Static PWA: vanilla HTML/CSS/JS, manifest, service worker.
 - GitHub Pages, project repo `jobsaboba/sandstorm1`.
 
-## 2026 replay (Position Payout)
+## 2026 replay (Position Payout, v6)
 
-1 Jan → 1 Dec 2026: **734 bets · 81W / 195P / 458L · £410.37 staked ·
-+£186.74 P/L · +45.51% ROI · bank £10.00 → £196.74** (peak £200.74,
-max drawdown £22.43, next 1% stake £1.97).
+1 Jan → 5 Dec 2026: **1,324 bets · 115W / 273P / 936L · £1,359.00 staked
+· +£320.46 P/L · +23.58% ROI · bank £10.00 → £330.46** (peak £346.47,
+low £9.51, max drawdown £113.31, next 1% stake £3.30).
 
-The 14-day freshness gate and the 3/1+ floor leave 734 bets; another 1,240
-picks were filtered out by the 8-runner / 3/1+ / 14-day gates and are hidden
-from the card. The earlier 5/1+ 1% each-way version of this sheet finished at
-**−£5.69 / −13.65% ROI**; switching the settlement to Bet365 Position Payout
-is what turns the book profitable. The monthly P/L is positive in ten of the
-eleven racing months; September is the only losing month (−£14.52).
+The v6 sheet includes stale at/below-mark qualifiers that v5 vetoed, so it
+places more bets than the old 734-bet replay. The extra bets dilute ROI
+(54.16% → 23.58%) but add absolute profit: the strict top-three cap variant
+finishes at £264.19, so keeping every verified at/below-mark qualifier is
+worth about **+£66** on the season. The earlier 5/1+ 1% each-way version of
+this sheet finished at **−£5.69 / −13.65% ROI**; switching the settlement to
+Bet365 Position Payout is what turns the book profitable. Eight of the
+twelve months are positive; September is the worst (−£36.24).
 
 A 1% stake is one Position Payout bet, not an each-way split. The bank is
 marked at the pre-race value for every pick in the same race, so multiple
