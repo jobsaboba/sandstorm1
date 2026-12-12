@@ -7,8 +7,9 @@ One file per race day: `YYYY-MM-DD.json`. It is written by
 Bet365's extra-place terms vary by race and are not on the Sporting Life
 result pages. The card shows a green extra-place mark, and the **Position
 Payout** tab's info button shows the total return (including stake) for each
-finishing position at a chosen stake. We log those figures before racing;
-they do not change once the bet is placed.
+horse and finishing position at a chosen stake. The returns depend on the
+horse's odds, so they are stored **per horse**. They do not change once the
+bet is placed.
 
 ## Shape
 
@@ -25,10 +26,9 @@ they do not change once the bet is placed.
       "name": "Example Handicap",
       "places": 3,
       "stake": 3.36,
-      "returns": {
-        "1": 12.77,
-        "2": 5.04,
-        "3": 2.69
+      "horses": {
+        "Gustav Graves": {"1": 31.92, "2": 13.10, "3": 7.05},
+        "Khabib": {"1": 57.12, "2": 20.50, "3": 9.80}
       },
       "logged_at": "2026-12-13T08:42:00+00:00"
     }
@@ -39,12 +39,16 @@ they do not change once the bet is placed.
 - `places` is the number of places Bet365 is actually paying, including any
   green-mark extra place.
 - `stake` is the stake used when reading the info button.
-- `returns` are **total returns, including stake**, not the profit. They are
-  scaled linearly to the actual 1% stake at settlement.
+- `horses` maps each pick to its own position→total-return table. The values
+  are **total returns, including stake**, not the profit. They are scaled
+  linearly to the actual 1% stake at settlement.
+- A legacy flat `returns: {"1": ..., "2": ...}` entry is still accepted and
+  applies to every pick in that race, but the form writes `horses`.
 - If a race has no log, the live ledger uses the standard model (3 places for
-  8–15 runners, 4 for 16+) and marks the bet as model-settled. The published
-  `data/season.json` is always the pure standard-model SP floor; `data/live.json`
-  is the card-terms ledger.
+  8–15 runners, 4 for 16+) and marks the bet as model-settled. If a pick is
+  missing from a race's `horses`, only that pick falls back to the model.
+  The published `data/season.json` is always the pure standard-model SP
+  floor; `data/live.json` is the card-terms ledger.
 
 ## Workflow
 
@@ -55,7 +59,7 @@ cd ~/projects/sandstorm1
 python3 pipeline/terms_server.py
 
 # Open the printed http://<lan-ip>:8787/?date=YYYY-MM-DD on the phone
-# For each race: check the Bet365 card, set paid places, enter the
+# For each race: check the Bet365 card, set paid places, enter each pick's
 # Position Payout returns at the 1% stake, save, then lock the day.
 ```
 
